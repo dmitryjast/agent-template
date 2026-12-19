@@ -15,15 +15,18 @@ npm install          # also builds dist/ (prepare)
 npm run typecheck    # tsc --noEmit
 npm test             # unit tests (Vitest): no network, no API keys
 npm run build        # tsup → dist/ (ESM + .d.ts)
-npm run check        # all three above: run before every commit
+npm run check:secrets  # refuses keys and filled-in env files in anything git would commit
+npm run check        # check:secrets + the three above: run before every commit
 
-npm run try -- <input>                       # one real run — PAID, needs .env
-npm run eval                                 # evals — PAID, needs .env
+npm run try -- <input>                       # one real run on the demo data — PAID, needs .env
+npm run eval:<kind>                          # evals, e.g. eval:answers — PAID, needs .env
 npm run eval:regrade -- evals/results/<file> # re-grade saved results — free
+npm run screenshot -- docs/<name>.html <w> <h>  # README picture from its page — free
 ```
 
-**Never run `npm run try` or `npm run eval` without the user's explicit approval**: they call
-paid APIs. State the expected cost first.
+**Never run `npm run try` or a paid `eval:*` without the user's explicit approval**: they call
+paid APIs. State the expected cost first. The README's "Commands" table lists every command
+with its cost: keep it in sync.
 
 ## Layout
 
@@ -37,9 +40,13 @@ src/
   providers/          model factory (AI SDK providers) and the pricing table
   net/                safeFetch: SSRF-safe HTTP for every URL that comes from outside
   **/__tests__/       unit tests next to the code they cover
-evals/                cases, graders, runner (not part of the package)
-examples/cli/         run the agent once from the terminal
+evals/
+  fixtures/<demo>/    the fictional demo company: the only business data in the repository
+  <kind>/             cases, graders, judge, report, run, regrade (not part of the package)
+examples/cli/         run the agent once on the demo data
 examples/<host>/      reference integration; excluded from tsc
+docs/                 README pictures + their source pages
+scripts/              check-secrets.mjs, screenshot.mjs
 ```
 
 ## Architecture rules
@@ -77,6 +84,7 @@ examples/<host>/      reference integration; excluded from tsc
 - Prompt, schema or model changes: run the evals before and after (with approval) and report
   both scores. Change one thing at a time.
 - A failing eval check is not automatically a model error: read the saved result first.
+- Free eval code (`regrade.ts`, `report.ts`) never imports `run.ts`: loading it calls the model.
 - Fixtures contain public data only. Never add a client's data.
 
 ## Style
@@ -84,7 +92,14 @@ examples/<host>/      reference integration; excluded from tsc
 - TypeScript strict, ESM, 2-space indent, single quotes, no semicolons.
 - Comments and docs in English. Comments explain *why*, not what the code does.
 - No personal contact data, client names or secrets anywhere in the repository (including
-  fixtures, examples and commit messages). Commits use the GitHub noreply email.
+  fixtures, examples, screenshots and commit messages). Commits use the GitHub noreply email.
+- No real company: demos, tests, evals and screenshots use the fictional demo company
+  (`evals/fixtures/<demo>/`, `.example` domains); numbers from a live deployment are quoted
+  without naming it (STRUCTURE.md, rule 10).
+- Keys only in the git-ignored `.env`; `.env.example` stays empty; `npm run check:secrets`
+  must pass before every commit.
+- README screenshots follow STRUCTURE.md, "Screenshots": a static page with a demo colour
+  scheme, real unedited output, a caption with model, time and cost, the source page committed.
 - Commit messages: short, plain language, what changed for the user of the agent.
 - Keep `README.md`, `CHANGELOG.md` and this file in sync with behaviour changes.
 

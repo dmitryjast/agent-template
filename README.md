@@ -22,9 +22,21 @@ TypeScript · Vercel AI SDK 7 · Vitest · tsup · GitHub Actions
   - `src/providers/` — a model client for Anthropic or OpenAI through the Vercel AI SDK, the model
     list with prices, and a cost estimate per run.
   - `src/net/` — `safeFetch`, SSRF protection for every address that comes from outside.
+  - `examples/payload/src/lib/` — host helpers every public agent needs: Telegram notices for
+    the owner (one chat, IPv4, retries, never throws, no visitor content), the visitor's IP as
+    an HMAC, IP → country from a local DB-IP Lite file for blocked countries.
+- **Keys never reach git** — `npm run check:secrets` (first step of `npm run check` and of CI)
+  refuses API keys, tokens, private keys, database URLs with a password and filled-in env files.
+- **A demo company instead of real data** — every agent runs, is measured and is shown on a
+  fictional business in `evals/fixtures/<demo>/`; no real company appears in a repository.
+- **README screenshots** — rules in [STRUCTURE.md](STRUCTURE.md#screenshots) and
+  `npm run screenshot`: a static page with a demo colour scheme, real unedited output, the
+  source page committed next to the picture.
 - **A README skeleton** for the new agent — [README.agent.md](README.agent.md), with the sections
-  every agent documents: how it works, validation and safety, integration choices, what the
-  automated tests check, evals, cost.
+  every agent documents: a screenshot, how it works, validation and safety, every file in the
+  tree, every command with its cost, keys and secrets, integration choices, a legal checklist,
+  what the automated tests check, evals, cost; and one for the host example
+  (`examples/payload/README.md`: Files, Steps, Environment, Launch, the helpers' rules).
 - **Tooling** — strict TypeScript, Vitest, tsup (ESM + types), CI on every push, a view-only
   license, `.gitignore` and `.env.example` that keep keys out of git.
 
@@ -41,8 +53,13 @@ agent-template/
 │   ├── feature/part/       renamed to the agent's job and its first stage
 │   ├── providers/          models and prices
 │   └── net/                SSRF-safe fetch (+ tests)
-├── evals/fixtures/         recorded inputs for evals
-└── examples/               cli/ and host integrations
+├── evals/fixtures/         the demo company's data (fictional)
+├── examples/
+│   ├── cli/                run the agent once on the demo data
+│   └── payload/            README skeleton + shared host helpers (telegram, clientIp, geoip)
+└── scripts/
+    ├── check-secrets.mjs   refuses keys in anything git would commit
+    └── screenshot.mjs      README pictures with the installed Chrome
 ```
 
 ## Start a new agent
@@ -52,7 +69,7 @@ publish.
 
 ```bash
 npm install
-npm run check    # typecheck + unit tests + build, no network and no API keys
+npm run check    # secrets + typecheck + unit tests + build, no network and no API keys
 ```
 
 ## What the automated tests check
@@ -63,12 +80,17 @@ npm run check    # typecheck + unit tests + build, no network and no API keys
   resolving to `10.0.0.5`; a private address on a later hop; a mixed public/private DNS answer
   (rebinding); redirect loops; encoded IPs; ports, schemes, credentials.
 
+Not a unit test, but in the same `npm run check`: `scripts/check-secrets.mjs` (checked once with
+a fake key).
+
 Each protection was broken on purpose once, to confirm that its tests fail.
 
 ## Agents built from it
 
 - [agent-site-audit](https://github.com/dmitryjast/agent-site-audit) — audits a small-business website and writes a
   plain-language report.
+- [agent-site-chat](https://github.com/dmitryjast/agent-site-chat) — a chat assistant that answers
+  a company website's visitors only from the site's content, with links and no commitments.
 
 ## License
 
